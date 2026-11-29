@@ -443,7 +443,8 @@ public class UrlsChecksServletTest {
 
         HttpServletResponse resp = mock(HttpServletResponse.class);
 
-        var servlet = new UrlsChecksServlet(db.ds, okHttp, baseUrl);
+        var servlet = new UrlsChecksServlet(db.ds, new OkHttpClient(), baseUrl);
+        // new UrlsChecksServlet(db.ds, okHttp, baseUrl);
 
         // ВАЖНО: этот тест предполагает, что в doPost вы раскомментировали:
         // remoteResponse = callMockCreateCheck(id, type);
@@ -486,7 +487,7 @@ public class UrlsChecksServletTest {
         HttpServletResponse resp = mock(HttpServletResponse.class);
         when(resp.getWriter()).thenReturn(new PrintWriter(System.out));
 
-        var servlet = new UrlsChecksServlet(db.ds, okHttp, baseUrl);
+        var servlet = new UrlsChecksServlet(db.ds, new OkHttpClient(), baseUrl);
 
         // предполагается, что remoteResponse = callMockCreateCheck(...) раскомментирован,
         // и при ошибке вы делаете resp.setStatus(502)
@@ -518,7 +519,7 @@ public class UrlsChecksServletTest {
         HttpServletResponse resp = mock(HttpServletResponse.class);
         when(resp.getWriter()).thenReturn(new PrintWriter(System.out));
 
-        var servlet = new UrlsChecksServlet(badDs, okHttp, "http://example/");
+        var servlet = new UrlsChecksServlet(badDs, new OkHttpClient(), "http://example/");
         servlet.doPost(req, resp);
 
         verify(resp).setStatus(502);
@@ -556,7 +557,7 @@ public class UrlsChecksServletTest {
         mockWebServer.enqueue(new MockResponse().setResponseCode(200).setBody("{}"));
         String baseUrl = mockWebServer.url("/").toString();
 
-        var servlet = new UrlsChecksServlet(ds, okHttp, baseUrl);
+        var servlet = new UrlsChecksServlet(ds, new OkHttpClient(), baseUrl);
         servlet.doPost(req, resp);
 
         verify(resp).setStatus(500);
