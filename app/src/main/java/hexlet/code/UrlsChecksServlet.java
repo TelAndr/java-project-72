@@ -100,7 +100,14 @@ public class UrlsChecksServlet extends HttpServlet {
         // ожидаем: /{id}
         String[] parts = path.split("/");
         if (parts.length == 2 && !parts[1].isBlank()) {
-            long id = Long.parseLong(parts[1]);
+            long id = 0;
+            try {
+                id = Long.parseLong(parts[1]);
+            } catch (NumberFormatException e) {
+                resp.setStatus(404);
+                resp.getWriter().write("Not found");
+                return;
+            }
 
             try {
                 var address = JdbcUtil.findUrlAddress(ds, id);
@@ -212,9 +219,19 @@ public class UrlsChecksServlet extends HttpServlet {
             int statusCode;
             try {
                 MockResult result = callMockCreateCheck(id, type);
-                remoteResponse = result.body(); //callMockCreateCheck(id, type);
                 statusCode = result.statusCode();
                 JdbcUtil.insertUrlCheck(ds, id, statusCode);
+
+                if (statusCode >= 400) {   // или statusCode >= 400
+                    resp.setStatus(errCodeBadGateway);
+                    resp.getWriter().write("Mock call failed: status " + statusCode);
+                    return;
+                }
+                remoteResponse = result.body(); //callMockCreateCheck(id, type);
+            } catch (IOException e) {
+                // сетевая ошибка (таймаут, DNS и т.д.)
+                resp.setStatus(errCodeBadGateway);
+                return;
             } catch (SQLException e) {
                 resp.setStatus(errCodeBadGateway);
                 //resp.getWriter().write("Mock call failed: " + e.getMessage());
@@ -263,9 +280,9 @@ public class UrlsChecksServlet extends HttpServlet {
         var response = http.newCall(request).execute();
         String respBody = response.body() != null ? response.body().string() : "";
 
-        if (response.code() < minRespCode || response.code() >= maxRespCode) {
-            throw new IOException("Mock status=" + response.code() + ", body=" + respBody);
-        }
+        //if (response.code() < minRespCode || response.code() >= maxRespCode) {
+        //    throw new IOException("Mock status=" + response.code() + ", body=" + respBody);
+        //}
 
         return new MockResult(respBody, response.code()); // return respBody;
     }
