@@ -104,7 +104,7 @@ public class UrlsChecksServlet extends HttpServlet {
             try {
                 id = Long.parseLong(parts[1]);
             } catch (NumberFormatException e) {
-                resp.setStatus(404);
+                resp.setStatus(errCodePageNotFound);
                 resp.getWriter().write("Not found");
                 return;
             }
@@ -194,6 +194,7 @@ public class UrlsChecksServlet extends HttpServlet {
      */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        final int errCodeBadRequest = 400;
         final int errCodePageNotFound = 404;
         final int errCodeIntServErr = 500;
         final int errCodeBadGateway = 502;
@@ -222,7 +223,7 @@ public class UrlsChecksServlet extends HttpServlet {
                 statusCode = result.statusCode();
                 JdbcUtil.insertUrlCheck(ds, id, statusCode);
 
-                if (statusCode >= 400) {   // или statusCode >= 400
+                if (statusCode >= errCodeBadRequest) {   // или statusCode >= 400
                     resp.setStatus(errCodeBadGateway);
                     resp.getWriter().write("Mock call failed: status " + statusCode);
                     return;
