@@ -68,6 +68,11 @@ public class UrlCheck {
     }
     // --- getters/setters ---
 
+    /**
+     * Устанавливает значение флага, указывающего, что запись является новой (вставленной).
+     *
+     * @param inpInsertedNew {@code true}, если запись новая, {@code false} в противном случае
+     */
     public void setInsertedNew(boolean inpInsertedNew) {
         insertedNew = inpInsertedNew;
     }
