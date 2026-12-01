@@ -46,10 +46,20 @@ public class Url {
     @Transient
     private boolean insertedNew;
 
+    /**
+     * Возвращает значение флага, указывающего, что запись является новой (вставленной).
+     *
+     * @return {@code true}, если запись новая, {@code false} в противном случае
+     */
     public boolean insertedNew() {
         return insertedNew;
     }
 
+    /**
+     * Устанавливает значение флага, указывающего, что запись является новой (вставленной).
+     *
+     * @param insertedNew {@code true}, если запись новая, {@code false} в противном случае
+     */
     public void setInsertedNew(boolean insertedNew) {
         this.insertedNew = insertedNew;
     }
@@ -83,6 +93,11 @@ public class Url {
         return createdAt;
     }
 
+    /**
+     * Устанавливает дату и время создания сущности.
+     *
+     * @param inpCreatedAt дата и время создания, без информации о часовом поясе
+     */
     public void setCreatedAt(LocalDateTime inpCreatedAt) {
         createdAt = inpCreatedAt;
     }
