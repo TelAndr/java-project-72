@@ -8,12 +8,12 @@ import jakarta.transaction.Transactional;
 import javax.sql.DataSource;
 //import java.lang.module.Configuration;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
+//import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.hibernate.cfg.Configuration;
+//import org.hibernate.cfg.Configuration;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.boot.Metadata;
@@ -127,7 +127,7 @@ public class UrlRepositoryJdbc {
             SELECT u
             FROM Url u
             WHERE u.name = :baseUrl
-            """, Url.class)
+                """, Url.class)
                     .setParameter("baseUrl", baseUrl)
                     .getSingleResult();
             return Optional.of(url);
@@ -145,6 +145,13 @@ public class UrlRepositoryJdbc {
                 .stream().findFirst();
     }
 
+    /**
+     * Возвращает существующую запись {@link Url} по указанному базовому URL
+     * или создаёт и сохраняет новую.
+     *
+     * @param baseUrl базовый URL для поиска или создания
+     * @return существующая или newly созданная сущность {@link Url}
+     */
     @Transactional
     public Url upsertUrl(String baseUrl) {
         return findByUrl(baseUrl).map(existing -> {
@@ -159,6 +166,13 @@ public class UrlRepositoryJdbc {
         });
     }
 
+    /**
+     * Создаёт новую запись проверки URL и сохраняет её в базе данных.
+     *
+     * @param url        проверяемый URL
+     * @param statusCode HTTP-статус код, полученный в результате проверки
+     * @return сохранённая сущность {@link UrlCheck}
+     */
     @Transactional
     public UrlCheck createCheck(Url url, Integer statusCode) {
         UrlCheck check = new UrlCheck();
@@ -170,13 +184,13 @@ public class UrlRepositoryJdbc {
         return check;
     }
 
-    /**
-     * Возвращает последнюю проверку для указанного URL.
-     *
-     * @param baseUrl имя URL, для которого требуется найти проверку
-     * @return последняя проверка для URL
-     * @throws IllegalArgumentException если для URL ещё нет проверок
-     */
+    ///**
+    // * Возвращает последнюю проверку для указанного URL.
+    // *
+    // * @param baseUrl имя URL, для которого требуется найти проверку
+    // * @return последняя проверка для URL
+    // * @throws IllegalArgumentException если для URL ещё нет проверок
+    // */
     //@Transactional
     //public UrlCheck upsertLikeCheck(String baseUrl) {
         //return findByUrl(baseUrl)
