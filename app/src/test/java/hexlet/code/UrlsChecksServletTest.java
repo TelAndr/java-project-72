@@ -4,12 +4,14 @@ import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
 import org.h2.jdbcx.JdbcDataSource;
-import org.junit.jupiter.api.*;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+//import org.mockito.ArgumentCaptor;
 
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+//import org.testcontainers.junit.jupiter.Testcontainers;
 
 import javax.sql.DataSource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,10 +20,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.sql.Connection;
-import java.sql.DriverManager;
+//import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.OffsetDateTime;
+//import java.time.OffsetDateTime;
 import java.util.concurrent.TimeUnit;
 
 import com.zaxxer.hikari.HikariConfig;
@@ -38,7 +40,8 @@ import static org.mockito.Mockito.startsWith;
 
 class UrlsChecksServletUnitTest {
     @Test
-    void doGet_pathNull_returns404() throws Exception {
+    void doGetPathNullReturns404() throws Exception {
+        final int errCodePageNotFound = 404;
         HttpServletRequest req = mock(HttpServletRequest.class); //mockRequestWithPath(null);
         when(req.getPathInfo()).thenReturn(null);
         HttpServletResponse resp = mock(HttpServletResponse.class); //mockResponse();
@@ -52,11 +55,12 @@ class UrlsChecksServletUnitTest {
 
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(404);
+        verify(resp).setStatus(errCodePageNotFound);
         verify(resp.getWriter()).write("Not found");
     }
     @Test
-    void doGet_rootSlash_returns404() throws Exception {
+    void doGetRootSlashReturns404() throws Exception {
+        final int errCodePageNotFound = 404;
         HttpServletRequest req = mock(HttpServletRequest.class); //mockRequestWithPath("/");
         when(req.getPathInfo()).thenReturn("/");
         HttpServletResponse resp = mock(HttpServletResponse.class); //mockResponse();
@@ -69,7 +73,7 @@ class UrlsChecksServletUnitTest {
         );
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(404);
+        verify(resp).setStatus(errCodePageNotFound);
         verify(resp.getWriter()).write("Not found");
     }
 
@@ -90,7 +94,7 @@ class UrlsChecksServletUnitTest {
 //@Testcontainers
 public class UrlsChecksServletTest {
     static class TestDb {
-        final DataSource ds;
+        private final DataSource ds;
 
         TestDb(DataSource ds) {
             // Упростим: для реальной практики лучше Testcontainers.
@@ -123,7 +127,7 @@ public class UrlsChecksServletTest {
                       id bigint primary key,
                       address text not null
                     );
-                """);
+                    """);
                 st.execute("""
                     create table if not exists checks (
                       id bigserial primary key,
@@ -132,7 +136,7 @@ public class UrlsChecksServletTest {
                       remote_response text not null,
                       created_at timestamp default current_timestamp
                     );
-                """);
+                    """);
                 st.execute("""
                     create table if not exists url_checks (
                         id bigserial primary key,
@@ -146,31 +150,43 @@ public class UrlsChecksServletTest {
                           foreign key (url_id) references urls (id)
                           on delete cascade
                     );
-                """);
+                    """);
             }
         }
 
         void insertUrl(long id, String address) throws SQLException {
             try (Connection c = ds.getConnection(); Statement st = c.createStatement()) {
-                st.executeUpdate("insert into urls(id, address) values (" + id + ", '" + address.replace("'", "''") + "')");
+                st.executeUpdate("insert into urls(id, address) values (" + id + ", '"
+                        + address.replace("'", "''") + "')");
             }
         }
     }
 
-    TestDb db;
-    OkHttpClient okHttp;
+    final int errCodePageNotFound = 404;
+    final int errCodeInternalServerError = 500;
+    final int errCodeBadGateway = 502;
+    private TestDb db;
+    private OkHttpClient okHttp;
     private DataSource ds;
     private OkHttpClient http;
     private StringWriter responseBody;
     @Container
-    static final PostgreSQLContainer<?> postgres =
+    static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>("postgres:16-alpine")
                     .withDatabaseName("app_test")
                     .withUsername("app")
                     .withPassword("test");
 
+    /**
+     * Инициализирует тестовые зависимости перед каждым тестом.
+     *
+     * <p>Создаёт in-memory базу H2 в режиме эмуляции PostgreSQL,
+     * создаёт схему и очищает таблицы, инициализирует HTTP-клиенты
+     * (реальный и mock) и обёртку над базой данных.
+     *
+     * @throws SQLException если не удалось создать схему или очистить таблицы
+     */
     @BeforeEach
-    ////////////////////////////////////////////
     void setUp() throws SQLException {
         JdbcDataSource h2 = new JdbcDataSource();
         h2.setURL("jdbc:h2:mem:urls_checks_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
@@ -248,11 +264,20 @@ public class UrlsChecksServletTest {
         return response;
     }
     ///////////////////////////////////////////
+    /**
+     * Инициализирует тестовые зависимости перед каждым тестом.
+     *
+     * <p>Создаёт пул соединений HikariCP к базе PostgreSQL,
+     * сбрасывает схему и данные, а также инициализирует
+     * {@link OkHttpClient} с короткими таймаутами (2 с).
+     *
+     * @throws SQLException если не удалось сбросить схему или данные
+     */
     void setup() throws SQLException {
         HikariConfig cfg = new HikariConfig();
-        cfg.setJdbcUrl(postgres.getJdbcUrl());
-        cfg.setUsername(postgres.getUsername());
-        cfg.setPassword(postgres.getPassword());
+        cfg.setJdbcUrl(POSTGRES.getJdbcUrl());
+        cfg.setUsername(POSTGRES.getUsername());
+        cfg.setPassword(POSTGRES.getPassword());
         HikariDataSource dataSource = new HikariDataSource(cfg);
         db = new TestDb(dataSource);
         db.resetSchemaAndData();
@@ -262,8 +287,14 @@ public class UrlsChecksServletTest {
                 .build();
     }
 
-    MockWebServer mockWebServer;
+    private MockWebServer mockWebServer;
 
+    /**
+     * Закрывает {@link MockWebServer} после каждого теста,
+     * освобождая ресурсы.
+     *
+     * @throws Exception если при завершении сервера произошла ошибка
+     */
     @AfterEach
     void tearDown() throws Exception {
         if (mockWebServer != null) {
@@ -290,29 +321,29 @@ public class UrlsChecksServletTest {
     }
 
     @Test
-    void doGet_pathNull_returns404() throws Exception {
+    void doGetPathNullReturns404() throws Exception {
         HttpServletRequest req = mockRequestWithPath(null);
         HttpServletResponse resp = mockResponse();
 
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(404);
+        verify(resp).setStatus(errCodePageNotFound);
     }
 
     @Test
-    void doGet_rootSlash_returns404() throws Exception {
+    void doGetRootSlashReturns404() throws Exception {
         HttpServletRequest req = mockRequestWithPath("/");
         HttpServletResponse resp = mockResponse();
 
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(404);
+        verify(resp).setStatus(errCodePageNotFound);
     }
 
     @Test
-    void doGet_wrongFormat_returns404() throws Exception {
+    void doGetWrongFormatReturns404() throws Exception {
         HttpServletRequest req = mock(HttpServletRequest.class);
         when(req.getPathInfo()).thenReturn("/abc/def");
         HttpServletResponse resp = mockResponse();
@@ -320,23 +351,23 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(404);
+        verify(resp).setStatus(errCodePageNotFound);
     }
 
     @Test
-    void doGet_urlNotFound_returns404() throws Exception {
+    void doGetUrlNotFoundReturns404() throws Exception {
         HttpServletRequest req = mockRequestWithPath("/123");
         HttpServletResponse resp = mockResponse();
 
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(404);
+        verify(resp).setStatus(errCodePageNotFound);
         verify(resp).getWriter();
     }
 
     @Test
-    void doGet_checksEmpty_returnsOkWithNoChecksText() throws Exception {
+    void doGetChecksEmptyReturnsOkWithNoChecksText() throws Exception {
         long id = 1L;
         db.insertUrl(id, "http://site.test");
 
@@ -361,11 +392,11 @@ public class UrlsChecksServletTest {
 
         // Т.к. мы не перехватываем writer в этом примере полностью,
         // проверим хотя бы статус не 500:
-        verify(resp, never()).setStatus(500);
+        verify(resp, never()).setStatus(errCodeInternalServerError);
     }
 
     @Test
-    void doGet_checksPresent_rendersTable() throws Exception {
+    void doGetChecksPresentRendersTable() throws Exception {
         long id = 2L;
         db.insertUrl(id, "http://site2.test");
 
@@ -379,11 +410,11 @@ public class UrlsChecksServletTest {
         servlet.doGet(req, resp);
 
         verify(resp).setContentType("text/html; charset=UTF-8");
-        verify(resp, never()).setStatus(500);
+        verify(resp, never()).setStatus(errCodeInternalServerError);
     }
 
     @Test
-    void doGet_dbError_returns500() throws Exception {
+    void doGetDbErrorReturns500() throws Exception {
         // Сымитируем SQLException проще всего так:
         // создадим DS, который всегда падает.
         DataSource badDs = mock(DataSource.class);
@@ -395,22 +426,22 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(badDs, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(500);
+        verify(resp).setStatus(errCodeInternalServerError);
     }
 
     @Test
-    void doPost_pathNull_returns404() throws Exception {
+    void doPostPathNullReturns404() throws Exception {
         HttpServletRequest req = mockRequestWithPath(null);
         HttpServletResponse resp = mockResponse();
 
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(404);
+        verify(resp).setStatus(errCodePageNotFound);
     }
 
     @Test
-    void doPost_wrongFormat_returns404() throws Exception {
+    void doPostWrongFormatReturns404() throws Exception {
         HttpServletRequest req = mock(HttpServletRequest.class);
         when(req.getPathInfo()).thenReturn("/1/abc");
         HttpServletResponse resp = mockResponse();
@@ -418,12 +449,13 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(404);
+        verify(resp).setStatus(errCodePageNotFound);
     }
 
     @Test
-    void doPost_success_redirect302_and_callsNetworkMockWebServer() throws Exception {
-        long id = 10L;
+    void doPostSuccessRedirect302AndCallsNetworkMockWebServer() throws Exception {
+        final long id = 10L;
+        final int codeOkSukcess = 200;
         db.insertUrl(id, "http://ok.test");
 
         mockWebServer = new MockWebServer();
@@ -431,7 +463,7 @@ public class UrlsChecksServletTest {
 
         // ожидаем, что servlet дернется на /mock/checks
         mockWebServer.enqueue(new MockResponse()
-                .setResponseCode(200)
+                .setResponseCode(codeOkSukcess)
                 .setBody("{\"title\":\"t\",\"h1\":\"h\"}") // как вам нужно
                 .addHeader("Content-Type", "application/json"));
 
@@ -467,15 +499,15 @@ public class UrlsChecksServletTest {
     }
 
     @Test
-    void doPost_mockServerError_returns502() throws Exception {
-        long id = 11L;
+    void doPostMockServerErrorReturns502() throws Exception {
+        final long id = 11L;
         db.insertUrl(id, "http://fail.test");
 
         mockWebServer = new MockWebServer();
         mockWebServer.start();
 
         mockWebServer.enqueue(new MockResponse()
-                .setResponseCode(500)
+                .setResponseCode(errCodeInternalServerError)
                 .setBody("server error"));
 
         String baseUrl = mockWebServer.url("/").toString();
@@ -493,12 +525,12 @@ public class UrlsChecksServletTest {
         // и при ошибке вы делаете resp.setStatus(502)
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(502);
+        verify(resp).setStatus(errCodeBadGateway);
         verify(resp).getWriter();
     }
 
     @Test
-    void doPost_insertUrlChecksFails_returns502() throws Exception {
+    void doPostInsertUrlChecksFailsReturns502() throws Exception {
         // создадим DS, который падает именно на первой вставке
         DataSource badDs = mock(DataSource.class);
         Connection c = mock(Connection.class);
@@ -522,11 +554,12 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(badDs, new OkHttpClient(), "http://example/");
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(502);
+        verify(resp).setStatus(errCodeBadGateway);
     }
 
     @Test
-    void doPost_insertCheckFails_returns500() throws Exception {
+    void doPostInsertCheckFailsReturns500() throws Exception {
+        final int codeOkSukcess = 200;
         // DS будет работать, но на второй вставке упадём.
         DataSource ds = mock(DataSource.class);
         Connection conn = mock(Connection.class);
@@ -554,12 +587,12 @@ public class UrlsChecksServletTest {
         // Тогда этот тест лучше делать с MockWebServer 200 или переопределять удаленный вызов.
         mockWebServer = new MockWebServer();
         mockWebServer.start();
-        mockWebServer.enqueue(new MockResponse().setResponseCode(200).setBody("{}"));
+        mockWebServer.enqueue(new MockResponse().setResponseCode(codeOkSukcess).setBody("{}"));
         String baseUrl = mockWebServer.url("/").toString();
 
         var servlet = new UrlsChecksServlet(ds, new OkHttpClient(), baseUrl);
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(500);
+        verify(resp).setStatus(errCodeInternalServerError);
     }
 }
