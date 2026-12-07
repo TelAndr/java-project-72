@@ -1,15 +1,20 @@
 package hexlet.code;
-import okhttp3.*;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.RequestBody;
+import okhttp3.FormBody;
 import org.jsoup.Jsoup;
-import org.jsoup.helper.HttpConnection;
+//import org.jsoup.helper.HttpConnection;
 import org.jsoup.nodes.Document;
-import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
-import javax.sql.DataSource;
+//import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
+//import java.net.HttpURLConnection;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -26,15 +31,37 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class AppIntegrationTest {
-    private static final OkHttpClient http = new OkHttpClient();
+    private static final OkHttpClient HTTP = new OkHttpClient();
 
-    private static int port = 7001; // не 7000, чтобы не конфликтовать
+    private final static int port = 7001; // не 7000, чтобы не конфликтовать
+    private final int succesRequ = 200;
     private String baseUrl;
     private final AtomicReference<Throwable> startupError = new AtomicReference<>();
     private static Properties props;
     //@Autowired
     //private DataSource dataSource;
 
+    /**
+     * Инициализирует тестовое окружение перед выполнением всех тестов класса:
+     * настраивает in-memory базу данных H2 (в режиме совместимости с PostgreSQL),
+     * задаёт системные свойства для подключения к БД и порта приложения,
+     * запускает сервер Javalin в фоновом daemon-потоке и блокирует выполнение,
+     * пока сервер не станет доступен по адресу {@code http://127.0.0.1:{port}}.
+     *
+     * <p>Системные свойства, устанавливаемые в этом методе:
+     * <ul>
+     *   <li>{@code db.jdbcUrl} — URL H2 in-memory БД с режимом PostgreSQL и отложенным закрытием</li>
+     *   <li>{@code db.user} / {@code db.password} — учётные данные для H2</li>
+     *   <li>{@code app.port} — порт, на котором будет слушать Javalin</li>
+     * </ul>
+     *
+     * <p>Поток сервера помечается как daemon, чтобы не блокировать завершение JVM.
+     * В случае ошибки запуска исключение сохраняется в {@code startupError}
+     * и печатается в stderr, но не пробрасывается наружу — это позволяет
+     * диагностировать проблему в последующих тестах.
+     *
+     * @throws InterruptedException если поток был прерван во время ожидания готовности сервера
+     */
     @BeforeAll
     void startServer() throws InterruptedException { //Exception {
         // H2 для тестов
@@ -53,17 +80,17 @@ public class AppIntegrationTest {
         // Здесь допустим минимальный патч: config.jetty.port = Integer.getInteger("app.port", 7000);
         baseUrl = "http://127.0.0.1:" + port; //"http://localhost:" + port;
 
-         Thread t = new Thread(() -> {
-            try {
+        Thread t = new Thread(() -> {
+             try {
                 // Вынесите/поддержите параметр app.port в App.
                 // Если сейчас нельзя — скажите, я адаптирую под ваш текущий код.
                 App.getApp().start();
-            } catch (Throwable e) { //(Exception e) {
+             } catch (Throwable e) { //(Exception e) {
                 //throw new RuntimeException(e);
                 startupError.set(e);
                 System.err.println("Ошибка запуска сервера:");
                 e.printStackTrace();
-            }
+             }
         });
         t.setName("app-server");
         t.setDaemon(true);
@@ -75,23 +102,27 @@ public class AppIntegrationTest {
     private void awaitServerUp() throws InterruptedException {
         String healthUrl = baseUrl + "/health";
         IOException lastException = null;
-        for (int i = 0; i < 300; i++) { // 50
+        final int numOfIter = 300;
+        final int timeSleep = 100;
+        for (int i = 0; i < numOfIter; i++) { // 50
             Throwable error = startupError.get();
             if (error != null) {
                 throw new AssertionError("App.start() завершился с ошибкой", error);
             }
             try {
                 Request req = new Request.Builder().url(baseUrl + "/health").get().build();
-                try (Response resp = http.newCall(req).execute()) {
+                try (Response resp = HTTP.newCall(req).execute()) {
                     System.out.println("GET " + healthUrl
                             + " -> " + resp.code());
-                    if (resp.code() == 200) return;
+                    if (resp.code() == succesRequ) {
+                        return;
+                    }
                 }
             } catch (IOException e) {
                 lastException = e;
                 System.out.println("Server is not ready: " + e.getMessage());
             }
-            Thread.sleep(100);
+            Thread.sleep(timeSleep);
         }
         AssertionError error = new AssertionError(
                 "Server did not start: " + healthUrl
@@ -141,61 +172,64 @@ public class AppIntegrationTest {
         return DriverManager.getConnection(curUrl, user, pass);
     }
     private Response exec(Request request) throws IOException {
-        return http.newCall(request).execute();
+        return HTTP.newCall(request).execute();
     }
 
     @Test
-    void health_get_returnsOkJson() throws IOException {
+    void healthGetReturnsOkJson() throws IOException {
         Request req = new Request.Builder().url(baseUrl + "/health").get().build();
         try (Response resp = exec(req)) {
-            assertThat(resp.code()).isEqualTo(200);
+            assertThat(resp.code()).isEqualTo(succesRequ);
             String body = resp.body().string();
             assertThat(body).contains("\"ok\"");
         }
     }
 
     @Test
-    void root_get_rendersIndex() throws IOException {
+    void rootGetRendersIndex() throws IOException {
         Request req = new Request.Builder().url(baseUrl + "/").get().build();
         try (Response resp = exec(req)) {
-            assertThat(resp.code()).isEqualTo(200);
+            assertThat(resp.code()).isEqualTo(succesRequ);
             String html = resp.body().string();
             assertThat(html).contains("name=\"url\""); // индикатор, что это index (зависит от шаблона)
         }
     }
 
     @Test
-    void users_post_ok() throws IOException {
+    void usersPostOk() throws IOException {
         RequestBody form = new FormBody.Builder().add("a", "b").build();
         Request req = new Request.Builder().url(baseUrl + "/users").post(form).build();
         try (Response resp = exec(req)) {
-            assertThat(resp.code()).isEqualTo(200);
+            assertThat(resp.code()).isEqualTo(succesRequ);
             assertThat(resp.body().string()).contains("POST /users");
         }
     }
 
     @Test
-    void urls_get_returnsUrlsPage() throws IOException {
+    void urlsGetReturnsUrlsPage() throws IOException {
         Request req = new Request.Builder().url(baseUrl + "/urls").get().build();
         try (Response resp = exec(req)) {
-            assertThat(resp.code()).isEqualTo(200);
+            assertThat(resp.code()).isEqualTo(succesRequ);
             String html = resp.body().string();
             assertThat(html).contains("data-test"); // зависит от шаблона urls
         }
     }
 
     @Test
-    void postUrls_invalidUrl_returns422() throws IOException {
+    void postUrlsInvalidUrlReturns422() throws IOException {
+        final int errorCodeUnprocEntity = 422;
         FormBody form = new FormBody.Builder().add("url", "not-a-url").build();
         Request req = new Request.Builder().url(baseUrl + "/urls").post(form).build();
         try (Response resp = exec(req)) {
-            assertThat(resp.code()).isEqualTo(422);
+            assertThat(resp.code()).isEqualTo(errorCodeUnprocEntity);
         }
     }
 
     @Test
-    void postUrls_insertsOrUpsertsAndPageOpens() throws IOException {
+    void postUrlsInsertsOrUpsertsAndPageOpens() throws IOException {
         // 1) Вставка нового
+        final int codeWarningMultChoices = 300;
+        final int maxValCodeReturn = 399;
         String input = "https://example.com/path";
         FormBody form = new FormBody.Builder().add("url", input).build();
         Request req = new Request.Builder().url(baseUrl + "/urls").post(form).build();
@@ -210,7 +244,7 @@ public class AppIntegrationTest {
         try (Response resp = client.newCall(req).execute()) {
             System.out.println("STATUS: " + resp.code());
             System.out.println("BODY: " + resp.body().string());
-            assertThat(resp.code()).isBetween(300, 399);
+            assertThat(resp.code()).isBetween(codeWarningMultChoices, maxValCodeReturn);
             location = resp.header("Location");
         }
 
@@ -233,7 +267,7 @@ public class AppIntegrationTest {
         String pageHtml;
         Request get = new Request.Builder().url(baseUrl + "/urls/" + id).get().build();
         try (Response resp = exec(get)) {
-            assertThat(resp.code()).isEqualTo(200);
+            assertThat(resp.code()).isEqualTo(succesRequ);
             pageHtml = resp.body().string();
         }
 
@@ -254,7 +288,7 @@ public class AppIntegrationTest {
         String location2;
         //try (Response resp2 = exec(req2)) {
         try (Response resp2 = client2.newCall(req2).execute()) {
-            assertThat(resp2.code()).isBetween(300, 399);
+            assertThat(resp2.code()).isBetween(codeWarningMultChoices, maxValCodeReturn);
             location2 = resp2.header("Location");
         }
 
@@ -277,7 +311,7 @@ public class AppIntegrationTest {
         // Страница открывается снова
         Request get2 = new Request.Builder().url(baseUrl + "/urls/" + id2).get().build();
         try (Response resp2 = exec(get2)) {
-            assertThat(resp2.code()).isEqualTo(200);
+            assertThat(resp2.code()).isEqualTo(succesRequ);
             assertThat(resp2.body().string()).contains("table"); // мягкая проверка, т.к. шаблон может меняться
         }
     }
