@@ -543,7 +543,7 @@ public class UrlsChecksServletTest {
         when(badDs.getConnection()).thenThrow(new SQLException("db down"));
 
         HttpServletRequest req = mock(HttpServletRequest.class);
-        when(req.getPathInfo()).thenReturn("/12/checks".replace("/","/")); // просто /12/checks
+        when(req.getPathInfo()).thenReturn("/12/checks".replace("/", "/")); // просто /12/checks
         // корректно:
         when(req.getPathInfo()).thenReturn("/12/checks");
         when(req.getParameter("type")).thenReturn("HTTP");
