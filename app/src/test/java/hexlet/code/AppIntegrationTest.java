@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class AppIntegrationTest {
     private static final OkHttpClient HTTP = new OkHttpClient();
 
-    private final static int port = 7001; // не 7000, чтобы не конфликтовать
+    private static final int PORT = 7001; // не 7000, чтобы не конфликтовать
     private final int succesRequ = 200;
     private String baseUrl;
     private final AtomicReference<Throwable> startupError = new AtomicReference<>();
@@ -68,7 +68,7 @@ public class AppIntegrationTest {
         System.setProperty("db.jdbcUrl", "jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
         System.setProperty("db.user", "sa");
         System.setProperty("db.password", "");
-        System.setProperty("app.port", String.valueOf(port));
+        System.setProperty("app.port", String.valueOf(PORT));
 
         // Если schema создаётся через DataSourceFactory.initSchema(...)
         // важно чтобы она создала таблицы в этой же H2.
@@ -78,19 +78,19 @@ public class AppIntegrationTest {
         // В вашем App порт зашит в 7000. Для тестов лучше дать возможность менять порт.
         // Если менять порт невозможно — используйте 7000, но тогда позаботьтесь о конфликте.
         // Здесь допустим минимальный патч: config.jetty.port = Integer.getInteger("app.port", 7000);
-        baseUrl = "http://127.0.0.1:" + port; //"http://localhost:" + port;
+        baseUrl = "http://127.0.0.1:" + PORT; //"http://localhost:" + port;
 
         Thread t = new Thread(() -> {
-             try {
+            try {
                 // Вынесите/поддержите параметр app.port в App.
                 // Если сейчас нельзя — скажите, я адаптирую под ваш текущий код.
                 App.getApp().start();
-             } catch (Throwable e) { //(Exception e) {
+            } catch (Throwable e) { //(Exception e) {
                 //throw new RuntimeException(e);
                 startupError.set(e);
                 System.err.println("Ошибка запуска сервера:");
                 e.printStackTrace();
-             }
+            }
         });
         t.setName("app-server");
         t.setDaemon(true);
