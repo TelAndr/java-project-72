@@ -169,9 +169,9 @@ public class UrlsChecksServletTest {
         }
     }
 
-    private static final int errCodePageNotFound = 404;
-    private static final int errCodeInternalServerError = 500;
-    private static final int errCodeBadGateway = 502;
+    private static final int ERR_CODE_PAGE_NOT_FOUND = 404;
+    private static final int ERR_CODE_INTERNAL_SERVER_ERROR = 500;
+    private static final int ERR_CODE_BAD_GATEWAY = 502;
     private TestDb db;
     private OkHttpClient okHttp;
     private DataSource ds;
@@ -335,7 +335,7 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(errCodePageNotFound);
+        verify(resp).setStatus(ERR_CODE_PAGE_NOT_FOUND);
     }
 
     @Test
@@ -346,7 +346,7 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(errCodePageNotFound);
+        verify(resp).setStatus(ERR_CODE_PAGE_NOT_FOUND);
     }
 
     @Test
@@ -358,7 +358,7 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(errCodePageNotFound);
+        verify(resp).setStatus(ERR_CODE_PAGE_NOT_FOUND);
     }
 
     @Test
@@ -369,7 +369,7 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(errCodePageNotFound);
+        verify(resp).setStatus(ERR_CODE_PAGE_NOT_FOUND);
         verify(resp).getWriter();
     }
 
@@ -399,7 +399,7 @@ public class UrlsChecksServletTest {
 
         // Т.к. мы не перехватываем writer в этом примере полностью,
         // проверим хотя бы статус не 500:
-        verify(resp, never()).setStatus(errCodeInternalServerError);
+        verify(resp, never()).setStatus(ERR_CODE_INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -417,7 +417,7 @@ public class UrlsChecksServletTest {
         servlet.doGet(req, resp);
 
         verify(resp).setContentType("text/html; charset=UTF-8");
-        verify(resp, never()).setStatus(errCodeInternalServerError);
+        verify(resp, never()).setStatus(ERR_CODE_INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -433,7 +433,7 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(badDs, okHttp, "http://example/");
         servlet.doGet(req, resp);
 
-        verify(resp).setStatus(errCodeInternalServerError);
+        verify(resp).setStatus(ERR_CODE_INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -444,7 +444,7 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(errCodePageNotFound);
+        verify(resp).setStatus(ERR_CODE_PAGE_NOT_FOUND);
     }
 
     @Test
@@ -456,7 +456,7 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(errCodePageNotFound);
+        verify(resp).setStatus(ERR_CODE_PAGE_NOT_FOUND);
     }
 
     @Test
@@ -514,7 +514,7 @@ public class UrlsChecksServletTest {
         mockWebServer.start();
 
         mockWebServer.enqueue(new MockResponse()
-                .setResponseCode(errCodeInternalServerError)
+                .setResponseCode(ERR_CODE_INTERNAL_SERVER_ERROR)
                 .setBody("server error"));
 
         String baseUrl = mockWebServer.url("/").toString();
@@ -532,7 +532,7 @@ public class UrlsChecksServletTest {
         // и при ошибке вы делаете resp.setStatus(502)
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(errCodeBadGateway);
+        verify(resp).setStatus(ERR_CODE_BAD_GATEWAY);
         verify(resp).getWriter();
     }
 
@@ -561,16 +561,16 @@ public class UrlsChecksServletTest {
         var servlet = new UrlsChecksServlet(badDs, new OkHttpClient(), "http://example/");
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(errCodeBadGateway);
+        verify(resp).setStatus(ERR_CODE_BAD_GATEWAY);
     }
 
     @Test
     void doPostInsertCheckFailsReturns500() throws Exception {
         final int codeOkSukcess = 200;
         // DS будет работать, но на второй вставке упадём.
-        DataSource ds = mock(DataSource.class);
+        DataSource mockDs = mock(DataSource.class);
         Connection conn = mock(Connection.class);
-        when(ds.getConnection()).thenReturn(conn);
+        when(mockDs.getConnection()).thenReturn(conn);
 
         java.sql.PreparedStatement ps1 = mock(java.sql.PreparedStatement.class); // for url_checks
         java.sql.PreparedStatement ps2 = mock(java.sql.PreparedStatement.class); // for checks
@@ -597,9 +597,9 @@ public class UrlsChecksServletTest {
         mockWebServer.enqueue(new MockResponse().setResponseCode(codeOkSukcess).setBody("{}"));
         String baseUrl = mockWebServer.url("/").toString();
 
-        var servlet = new UrlsChecksServlet(ds, new OkHttpClient(), baseUrl);
+        var servlet = new UrlsChecksServlet(mockDs, new OkHttpClient(), baseUrl);
         servlet.doPost(req, resp);
 
-        verify(resp).setStatus(errCodeInternalServerError);
+        verify(resp).setStatus(ERR_CODE_INTERNAL_SERVER_ERROR);
     }
 }
