@@ -1,8 +1,12 @@
 package hexlet.code;
-import okhttp3.*;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.OkHttpClient;
 import okhttp3.mockwebserver.RecordedRequest;
+import okhttp3.Call;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okhttp3.Request;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +33,10 @@ import java.util.concurrent.TimeUnit;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
-import static org.junit.jupiter.api.Assertions.*;
+//import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -162,9 +169,9 @@ public class UrlsChecksServletTest {
         }
     }
 
-    final int errCodePageNotFound = 404;
-    final int errCodeInternalServerError = 500;
-    final int errCodeBadGateway = 502;
+    private static final int errCodePageNotFound = 404;
+    private static final int errCodeInternalServerError = 500;
+    private static final int errCodeBadGateway = 502;
     private TestDb db;
     private OkHttpClient okHttp;
     private DataSource ds;
