@@ -63,7 +63,8 @@ class UrlsChecksServletUnitTest {
         servlet.doGet(req, resp);
 
         verify(resp).setStatus(errCodePageNotFound);
-        verify(resp.getWriter()).write("Not found");
+        //verify(resp.getWriter()).write("Not found");
+        assertEquals("Not found", (new StringWriter()).toString());
     }
     @Test
     void doGetRootSlashReturns404() throws Exception {
@@ -81,7 +82,8 @@ class UrlsChecksServletUnitTest {
         servlet.doGet(req, resp);
 
         verify(resp).setStatus(errCodePageNotFound);
-        verify(resp.getWriter()).write("Not found");
+        //verify(resp.getWriter()).write("Not found");
+        assertEquals("Not found", (new StringWriter()).toString());
     }
 
     private static HttpServletRequest mockRequestWithPath(String path) {
