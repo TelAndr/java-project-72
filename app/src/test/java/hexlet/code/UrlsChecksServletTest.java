@@ -51,8 +51,11 @@ class UrlsChecksServletUnitTest {
         final int errCodePageNotFound = 404;
         HttpServletRequest req = mock(HttpServletRequest.class); //mockRequestWithPath(null);
         when(req.getPathInfo()).thenReturn(null);
+
+        StringWriter stringWriter = new StringWriter();
+        PrintWriter printWriter = new PrintWriter(stringWriter);
         HttpServletResponse resp = mock(HttpServletResponse.class); //mockResponse();
-        when(resp.getWriter()).thenReturn(new PrintWriter(new StringWriter()));
+        when(resp.getWriter()).thenReturn(printWriter);
 
         var servlet = new UrlsChecksServlet(
                 mock(DataSource.class),
@@ -61,18 +64,22 @@ class UrlsChecksServletUnitTest {
         );
 
         servlet.doGet(req, resp);
+        printWriter.flush();
 
         verify(resp).setStatus(errCodePageNotFound);
         //verify(resp.getWriter()).write("Not found");
-        assertEquals("Not found", (new StringWriter()).toString());
+        assertEquals("Not found", stringWriter.toString());
     }
     @Test
     void doGetRootSlashReturns404() throws Exception {
         final int errCodePageNotFound = 404;
         HttpServletRequest req = mock(HttpServletRequest.class); //mockRequestWithPath("/");
         when(req.getPathInfo()).thenReturn("/");
+
+        StringWriter stringWriter = new StringWriter();
+        PrintWriter printWriter = new PrintWriter(stringWriter);
         HttpServletResponse resp = mock(HttpServletResponse.class); //mockResponse();
-        when(resp.getWriter()).thenReturn(new PrintWriter(new StringWriter()));
+        when(resp.getWriter()).thenReturn(printWriter);
 
         var servlet = new UrlsChecksServlet(
                 mock(DataSource.class),
@@ -80,10 +87,11 @@ class UrlsChecksServletUnitTest {
                 "http://example/"
         );
         servlet.doGet(req, resp);
+        printWriter.flush();
 
         verify(resp).setStatus(errCodePageNotFound);
         //verify(resp.getWriter()).write("Not found");
-        assertEquals("Not found", (new StringWriter()).toString());
+        assertEquals("Not found", stringWriter.toString());
     }
 
     private static HttpServletRequest mockRequestWithPath(String path) {
