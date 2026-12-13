@@ -341,10 +341,8 @@ public class UrlsChecksServletTest {
     void doGetPathNullReturns404() throws Exception {
         HttpServletRequest req = mockRequestWithPath(null);
         HttpServletResponse resp = mockResponse();
-
         var servlet = new UrlsChecksServlet(db.ds, okHttp, "http://example/");
         servlet.doGet(req, resp);
-
         verify(resp).setStatus(ERR_CODE_PAGE_NOT_FOUND);
     }
 
