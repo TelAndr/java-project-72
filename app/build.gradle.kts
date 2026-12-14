@@ -21,17 +21,20 @@ sonar {
         property("sonar.projectKey", "TelAndr_java-project-72")
         property("sonar.organization", "telandr1987")
         property("sonar.host.url", "https://sonarcloud.io")
+
+        property("sonar.coverage.jacoco.xmlReportPaths",
+                file("build/reports/jacoco/test/jacocoTestReport.xml").absolutePath)
     }
 }
 
-sonarqube {
-    properties {
-        property ("sonar.projectKey", "TelAndr_java-project-72")
-        property ("sonar.host.url", "https://sonarcloud.io")
-        property ("sonar.login", "${System.getenv("SONAR_TOKEN")}") // Используйте переменную окружения для вашего токена
-        property ("sonar.coverage.jacoco.xmlReportPaths", file("build/reports/jacoco/test/jacocoTestReport.xml"))
-    }
-}
+//sonarqube {
+//    properties {
+//        property ("sonar.projectKey", "TelAndr_java-project-72")
+//        property ("sonar.host.url", "https://sonarcloud.io")
+//        property ("sonar.login", "${System.getenv("SONAR_TOKEN")}") // Используйте переменную окружения для вашего токена
+//        property ("sonar.coverage.jacoco.xmlReportPaths", file("build/reports/jacoco/test/jacocoTestReport.xml"))
+//    }
+//}
 
 jacoco {    toolVersion = "0.8.11"}
 tasks.jacocoTestReport {
