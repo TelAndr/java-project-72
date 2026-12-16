@@ -21,7 +21,6 @@ sonar {
         property("sonar.projectKey", "TelAndr_java-project-72")
         property("sonar.organization", "telandr1987")
         property("sonar.host.url", "https://sonarcloud.io")
-
         property("sonar.coverage.jacoco.xmlReportPaths",
                 file("build/reports/jacoco/test/jacocoTestReport.xml").absolutePath)
     }
