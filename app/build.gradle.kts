@@ -16,6 +16,7 @@ plugins {
 //    mainClass.set("hexlet.code.App")
 //}
 
+
 sonar {
     properties {
         property("sonar.projectKey", "TelAndr_java-project-72")
