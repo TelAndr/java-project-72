@@ -27,6 +27,7 @@ sonar {
     }
 }
 
+
 //sonarqube {
 //    properties {
 //        property ("sonar.projectKey", "TelAndr_java-project-72")
