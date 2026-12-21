@@ -59,6 +59,7 @@ tasks.jacocoTestCoverageVerification {
         }
     }
 }
+
 tasks.check {
     dependsOn(tasks.jacocoTestCoverageVerification)
 }
