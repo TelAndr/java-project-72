@@ -93,6 +93,10 @@ public class Url {
         return createdAt;
     }
 
+    public void setId(Long inpId) {
+        this.id = inpId;
+    }
+
     /**
      * Устанавливает дату и время создания сущности.
      *
