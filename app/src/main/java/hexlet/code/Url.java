@@ -17,23 +17,23 @@ import jakarta.persistence.PrePersist;
 import java.time.LocalDateTime;
 import jakarta.persistence.Transient;
 
-@Entity
-@Table(name = "urls")
+//@Entity
+//@Table(name = "urls")
 public class Url {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    //@Id
+    //@GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id; // id — генерируется БД
 
-    @Column(name = "address", nullable = false)
+    //@Column(name = "address", nullable = false)
     private String name;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    //@Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt; // дата добавления на сайт
 
     /**
      * Устанавливает время создания перед сохранением сущности, если оно ещё не задано.
      */
-    @PrePersist
+    //@PrePersist
     public void prePersist() {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
@@ -43,7 +43,7 @@ public class Url {
     public Url() {
 
     }
-    @Transient
+    //@Transient
     private boolean insertedNew;
 
     /**
