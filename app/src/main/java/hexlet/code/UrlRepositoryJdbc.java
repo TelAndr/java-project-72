@@ -45,6 +45,15 @@ public class UrlRepositoryJdbc {
         SessionFactory sf = metadata.getSessionFactoryBuilder().build();
         this.entityManager = sf.createEntityManager();
     }
+
+    //private static final RowMapper<Url> ROW_MAPPER = (rs, rowNum) -> {
+    //    Url url = new Url();
+    //    url.setId(rs.getLong("id"));
+    //    url.setName(rs.getString("address"));
+    //    url.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
+    //    return url;
+    //};
+
     /**
      * Возвращает все URL из таблицы {@code urls}, отсортированные по идентификатору
      * в порядке возрастания.
