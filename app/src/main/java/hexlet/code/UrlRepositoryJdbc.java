@@ -7,8 +7,9 @@ import jakarta.transaction.Transactional;
 
 import javax.sql.DataSource;
 //import java.lang.module.Configuration;
-import java.sql.SQLException;
+import java.sql.*;
 //import java.time.LocalDateTime;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +54,71 @@ public class UrlRepositoryJdbc {
     //    url.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
     //    return url;
     //};
+
+    /*public Url save(Url url) {
+        if (url.getId() == null) {
+            // логика @PrePersist
+            if (url.getCreatedAt() == null) {
+                url.setCreatedAt(LocalDateTime.now());
+            }
+            KeyHolder kh = new GeneratedKeyHolder();
+            jdbc.update(con -> {
+                PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO urls (address, created_at) VALUES (?, ?)",
+                        Statement.RETURN_GENERATED_KEYS);
+                ps.setString(1, url.getName());
+                ps.setObject(2, url.getCreatedAt());
+                return ps;
+            }, kh);
+            url.setId(kh.getKey().longValue());
+            url.setInsertedNew(true);
+        } else {
+            jdbc.update(
+                    "UPDATE urls SET address = ? WHERE id = ?",
+                    url.getName(), url.getId());
+            url.setInsertedNew(false);
+        }
+        return url;
+    } */
+
+    public Url save(Url url) {
+        if (url.getId() == null) {
+            if (url.getCreatedAt() == null) {
+                url.setCreatedAt(LocalDateTime.now());
+            }
+
+            String sql = "INSERT INTO urls (address, created_at) VALUES (?, ?)";
+            try (Connection conn = ds.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+                ps.setString(1, url.getName());
+                ps.setObject(2, url.getCreatedAt());
+                ps.executeUpdate();
+
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    keys.next();
+                    url.setId(keys.getLong(1));
+                }
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            url.setInsertedNew(true);
+
+        } else {
+            String sql = "UPDATE urls SET address = ? WHERE id = ?";
+            try (Connection conn = ds.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
+
+                ps.setString(1, url.getName());
+                ps.setLong(2, url.getId());
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            url.setInsertedNew(false);
+        }
+        return url;
+    }
 
     /**
      * Возвращает все URL из таблицы {@code urls}, отсортированные по идентификатору
