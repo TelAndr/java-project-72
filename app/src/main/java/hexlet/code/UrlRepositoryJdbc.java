@@ -7,7 +7,11 @@ import jakarta.transaction.Transactional;
 
 import javax.sql.DataSource;
 //import java.lang.module.Configuration;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 //import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -81,6 +85,24 @@ public class UrlRepositoryJdbc {
         return url;
     } */
 
+    /**
+     * Сохраняет объект {@link Url} в базу данных: создаёт новую запись, если
+     * {@code url.getId()} равно {@code null}, либо обновляет существующую запись
+     * по идентификатору.
+     *
+     * <p>При создании новой записи:
+     * <ul>
+     *   <li>если {@code createdAt} не задан, устанавливается текущее время;</li>
+     *   <li>сгенерированный идентификатор записывается обратно в объект.</li>
+     * </ul>
+     *
+     * <p>По завершении метод устанавливает флаг {@code insertedNew}:
+     * {@code true} при вставке, {@code false} при обновлении.
+     *
+     * @param url объект для сохранения; не должен быть {@code null}
+     * @return тот же объект {@code url} с актуальным {@code id} и флагом {@code insertedNew}
+     * @throws RuntimeException если произошла ошибка работы с базой данных
+     */
     public Url save(Url url) {
         if (url.getId() == null) {
             if (url.getCreatedAt() == null) {
