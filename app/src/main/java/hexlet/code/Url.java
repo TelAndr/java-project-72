@@ -7,15 +7,16 @@ package hexlet.code;
 //import javax.persistence.Column;
 //import javax.persistence.GenerationType;
 //import javax.persistence.PrePersist;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.Id;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Column;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.PrePersist;
+
+//import jakarta.persistence.Entity;
+//import jakarta.persistence.Table;
+//import jakarta.persistence.Id;
+//import jakarta.persistence.GeneratedValue;
+//import jakarta.persistence.Column;
+//import jakarta.persistence.GenerationType;
+//import jakarta.persistence.PrePersist;
 import java.time.LocalDateTime;
-import jakarta.persistence.Transient;
+//import jakarta.persistence.Transient;
 
 //@Entity
 //@Table(name = "urls")
@@ -93,6 +94,11 @@ public class Url {
         return createdAt;
     }
 
+    /**
+     * Устанавливает id.
+     *
+     * @param inpId новое id
+     */
     public void setId(Long inpId) {
         this.id = inpId;
     }
