@@ -41,8 +41,10 @@ public class Url {
         }
     }
 
-    public Url() {
-
+    public Url(Long id, String name, LocalDateTime createdAt) {
+        this.id = id;
+        this.name = name;
+        this.createdAt = createdAt;
     }
     //@Transient
     private boolean insertedNew;
