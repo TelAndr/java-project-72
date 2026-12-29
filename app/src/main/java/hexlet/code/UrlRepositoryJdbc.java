@@ -7,11 +7,7 @@ import jakarta.transaction.Transactional;
 
 import javax.sql.DataSource;
 //import java.lang.module.Configuration;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.sql.Statement;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.sql.*;
 //import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -279,6 +275,31 @@ public class UrlRepositoryJdbc {
         check.setInsertedNew(true);
         entityManager.persist(check);
         return check;
+    }
+
+    public long createUrl(String name) throws SQLException {
+        String sql = "INSERT INTO urls (name, created_at) VALUES (?, ?)";
+        try (Connection conn = ds.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setString(1, name);
+            ps.setTimestamp(2, Timestamp.valueOf(LocalDateTime.now()));
+            ps.executeUpdate();
+
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    public void deleteById(long id) throws SQLException {
+        String sql = "DELETE FROM urls WHERE id = ?";
+        try (Connection conn = ds.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            ps.executeUpdate();
+        }
     }
 
     ///**
