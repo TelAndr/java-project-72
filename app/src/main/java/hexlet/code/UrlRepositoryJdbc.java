@@ -7,7 +7,13 @@ import jakarta.transaction.Transactional;
 
 import javax.sql.DataSource;
 //import java.lang.module.Configuration;
-import java.sql.*;
+//import java.sql.*;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Timestamp;
 //import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -277,6 +283,13 @@ public class UrlRepositoryJdbc {
         return check;
     }
 
+    /**
+     * Сохраняет новую запись в таблице {@code urls} и возвращает сгенерированный первичный ключ.
+     *
+     * @param name название URL для сохранения
+     * @return сгенерированный идентификатор (primary key) новой строки
+     * @throws SQLException если произошла ошибка при выполнении SQL-запроса
+     */
     public long createUrl(String name) throws SQLException {
         String sql = "INSERT INTO urls (name, created_at) VALUES (?, ?)";
         try (Connection conn = ds.getConnection();
@@ -293,6 +306,12 @@ public class UrlRepositoryJdbc {
         }
     }
 
+    /**
+     * Удаляет запись из таблицы {@code urls} по первичному ключу.
+     *
+     * @param id идентификатор записи для удаления
+     * @throws SQLException если произошла ошибка при выполнении SQL-запроса
+     */
     public void deleteById(long id) throws SQLException {
         String sql = "DELETE FROM urls WHERE id = ?";
         try (Connection conn = ds.getConnection();
